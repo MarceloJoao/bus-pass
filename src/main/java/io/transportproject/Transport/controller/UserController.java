@@ -30,4 +30,9 @@ public class UserController {
     public ResponseEntity<List<UserResponse>> list() {
         return ResponseEntity.ok(service.listAll());
     }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<UserResponse> findById(@PathVariable Long id) {
+        return ResponseEntity.ok(service.findById(id));
+    }
 }

@@ -1,5 +1,6 @@
 package io.transportproject.Transport.dto.response;
 
+import io.transportproject.Transport.entity.TripType;
 import lombok.Builder;
 import lombok.Data;
 
@@ -13,5 +14,7 @@ public class TripResponse {
     private String origin;
     private String destination;
     private LocalDateTime departureTime;
+    private TripType type;
     private Integer availableSeats;
+    private String details;
 }

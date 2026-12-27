@@ -3,16 +3,19 @@ package io.transportproject.Transport.service;
 import io.transportproject.Transport.dto.request.CreateTicketRequest;
 import io.transportproject.Transport.dto.response.TicketResponse;
 import io.transportproject.Transport.entity.Ticket;
-import io.transportproject.Transport.entity.User;
 import io.transportproject.Transport.entity.Trip;
+import io.transportproject.Transport.entity.User;
 import io.transportproject.Transport.repository.TicketRepository;
-import io.transportproject.Transport.repository.UserRepository;
 import io.transportproject.Transport.repository.TripRepository;
-import jakarta.transaction.Transactional;
+import io.transportproject.Transport.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -24,55 +27,67 @@ public class TicketService {
 
     @Transactional
     public TicketResponse buy(CreateTicketRequest request) {
-
-        // 1️⃣ Buscar usuário
         User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado"));
 
-        // 2️⃣ Buscar viagem
         Trip trip = tripRepository.findById(request.getTripId())
-                .orElseThrow(() -> new RuntimeException("Viagem não encontrada"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Viagem não encontrada"));
 
-        // 3️⃣ Verificar se assento já está ocupado
-        boolean seatExists = ticketRepository
-                .existsByTripIdAndSeatNumber(
-                        request.getTripId(),
-                        request.getSeatNumber()
-                );
-
-        if (seatExists) {
-            throw new RuntimeException("Assento já está ocupado");
+        if (trip.getDepartureTime() != null && trip.getDepartureTime().isBefore(LocalDateTime.now())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Não é possível comprar passagem para uma viagem que já partiu"
+            );
         }
 
-        // 4️⃣ Criar entidade Ticket
+        if (request.getSeatNumber() == null || request.getSeatNumber() < 1) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Número do assento deve ser maior que zero"
+            );
+        }
+
+        if (trip.getAvailableSeats() == null || trip.getAvailableSeats() <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Não há assentos disponíveis para esta viagem"
+            );
+        }
+
+        boolean seatExists = ticketRepository
+                .existsByTripIdAndSeatNumber(request.getTripId(), request.getSeatNumber());
+
+        if (seatExists) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Assento já está ocupado");
+        }
+
+        trip.setAvailableSeats(trip.getAvailableSeats() - 1);
+        tripRepository.save(trip);
+
         Ticket ticket = new Ticket();
         ticket.setUser(user);
         ticket.setTrip(trip);
         ticket.setSeatNumber(request.getSeatNumber());
+        ticket.setPaid(false);
 
-        // 5️⃣ Salvar no banco
-        Ticket savedTicket = ticketRepository.save(ticket);
-
-        // 6️⃣ Converter Entity → Response DTO
-        return TicketResponse.builder()
-                .id(savedTicket.getId())
-                .userId(savedTicket.getUser().getId())
-                .tripId(savedTicket.getTrip().getId())
-                .seatNumber(savedTicket.getSeatNumber())
-                .build();
+        return mapToResponse(ticketRepository.save(ticket));
     }
 
+    @Transactional(readOnly = true)
     public List<TicketResponse> listAll() {
-
         return ticketRepository.findAll()
-                .stream() // transforma lista em stream
-                .map(ticket -> TicketResponse.builder()
-                        .id(ticket.getId())
-                        .userId(ticket.getUser().getId())
-                        .tripId(ticket.getTrip().getId())
-                        .seatNumber(ticket.getSeatNumber())
-                        .build()
-                )
-                .collect(Collectors.toList()); // volta para lista
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    private TicketResponse mapToResponse(Ticket ticket) {
+        return TicketResponse.builder()
+                .id(ticket.getId())
+                .userId(ticket.getUser().getId())
+                .tripId(ticket.getTrip().getId())
+                .seatNumber(ticket.getSeatNumber())
+                .paid(ticket.getPaid())
+                .build();
     }
 }

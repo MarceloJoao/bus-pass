@@ -9,6 +9,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -38,7 +39,9 @@ class LocalDocumentStorageServiceTest {
 
         StoredDocumentResource loadedPdf = storage.loadAsResource(pdf.storedFileName());
         assertEquals(MediaType.APPLICATION_PDF, loadedPdf.mediaType());
-        assertArrayEquals(pdfBytes, loadedPdf.resource().getInputStream().readAllBytes());
+        try (InputStream in = loadedPdf.resource().getInputStream()) {
+            assertArrayEquals(pdfBytes, in.readAllBytes());
+        }
 
         StoredDocumentFile jpg = storage.store(
                 new MockMultipartFile("file", "foto.jpeg", "image/jpeg", new byte[]{1, 2, 3}),
