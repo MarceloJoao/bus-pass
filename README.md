@@ -90,36 +90,56 @@
 
 ## Documentos (`/documents`)
 
-### 1. Enviar Documento (Vincular a Usuário)
+### 1. Enviar Documento (Upload Multipart)
+
+* **Método:** `POST`
+* **URL:** `/documents/user/{userId}/upload`
+* **Content-Type:** `multipart/form-data`
+* **Campos:**
+  * `file`: PDF, JPG ou PNG (máx. 5 MB)
+  * `type`: `RG`, `COMPROVANTE_RESIDENCIA`, `DECLARACAO_DA_INSTITUICAO` ou `OUTROS` (também aceita rótulos em português como `"RG ou CPF"`)
+
+### 2. Enviar Documento via JSON (Compatibilidade)
 
 * **Método:** `POST`
 * **URL:** `/documents/user/{userId}`
 * **Body (JSON):**
-* *Status iniciais recomendados: `PENDENTE*`
-
-
 ```json
 {
   "fileName": "comprovante_residencia.pdf",
-  "filePath": "http://s3.aws.../arquivo.pdf",
-  "status": "PENDENTE"
+  "filePath": "http://localhost:8080/documents/files/arquivo.pdf",
+  "type": "COMPROVANTE_RESIDENCIA"
 }
-
 ```
 
-
-
-### 2. Listar Documentos de um Usuário
+### 3. Listar Documentos de um Usuário
 
 * **Método:** `GET`
 * **URL:** `/documents/user/{userId}`
 
-### 3. Aprovar Documento
+### 4. Buscar Documento por ID
+
+* **Método:** `GET`
+* **URL:** `/documents/{id}`
+
+### 5. Baixar/Visualizar Arquivo Armazenado
+
+* **Método:** `GET`
+* **URL:** `/documents/files/{storedFileName}`
+
+### 6. Reenviar / Atualizar Documento (Upload Multipart)
 
 * **Método:** `PUT`
-* **URL:** `/documents/{id}/aprove`
+* **URL:** `/documents/{id}`
+* **Content-Type:** `multipart/form-data`
+* **Campos:** `file` e `type` (status retorna automaticamente para `PENDENTE`)
 
-### 4. Rejeitar Documento
+### 7. Aprovar Documento
+
+* **Método:** `PUT`
+* **URL:** `/documents/{id}/approve`
+
+### 8. Rejeitar Documento
 
 * **Método:** `PUT`
 * **URL:** `/documents/{id}/reject`
@@ -137,5 +157,11 @@
 
 * `PENDENTE`
 * `APROVADO`
-* `REPROVADO`
 * `REJEITADO`
+
+### TipoDocumento
+
+* `RG`
+* `COMPROVANTE_RESIDENCIA`
+* `DECLARACAO_DA_INSTITUICAO`
+* `OUTROS`
