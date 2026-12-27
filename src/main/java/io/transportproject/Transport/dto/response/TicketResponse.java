@@ -11,4 +11,5 @@ public class TicketResponse {
     private Long userId;
     private Long tripId;
     private Integer seatNumber;
+    private Boolean paid;
 }

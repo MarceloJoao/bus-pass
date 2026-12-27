@@ -13,4 +13,6 @@ public class CreateUserRequest {
     @Email(message = "Email inválido")
     @NotBlank(message = "Email é obrigatório")
     private String email;
+
+    private String phone;
 }

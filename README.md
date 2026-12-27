@@ -42,30 +42,38 @@
 * **URL:** `/trips`
 * **Body (JSON):**
 * *Formatos de data: ISO8601 (AAAA-MM-DDTHH:mm:ss)*
-* *Tipos: `EMPRESA` ou `PREFEITURA*`
-
+* *Tipos: `EMPRESA` ou `PREFEITURA`*
 
 ```json
 {
   "origin": "São Paulo",
   "destination": "Rio de Janeiro",
-  "departureTime": "2024-12-25T08:00:00",
+  "departureTime": "2027-12-25T08:00:00",
   "type": "EMPRESA",
+  "availableSeats": 40,
   "details": "Parada do viaduto, chegar com pelo menos 20 minutos de antecedência"
 }
-
 ```
 
+### 2. Atualizar Viagem
 
+* **Método:** `PUT`
+* **URL:** `/trips/{id}`
+* **Body (JSON):** mesmos campos do cadastro (`availableSeats` aceita `0` para viagens lotadas).
 
-### 2. Listar Viagens
+### 3. Listar Viagens
 
 * **Método:** `GET`
 * **URL:** `/trips`
 
-### 3. Buscar Viagem por ID
+### 4. Buscar Viagem por ID
 
 * **Método:** `GET`
+* **URL:** `/trips/{id}`
+
+### 5. Remover Viagem
+
+* **Método:** `DELETE`
 * **URL:** `/trips/{id}`
 
 ---
@@ -74,12 +82,19 @@
 
 ### 1. Comprar Passagem
 
-**Atenção:** Este endpoint usa **Query Parameters**, não JSON no corpo.
-
 * **Método:** `POST`
-* **URL:** `/tickets/buy?userId={userId}&tripId={tripId}&seatNumber={seat}`
-* **Exemplo de chamada:**
-`POST /tickets/buy?userId=1&tripId=5&seatNumber=12`
+* **URL:** `/tickets`
+* **Body (JSON):**
+
+```json
+{
+  "userId": 1,
+  "tripId": 5,
+  "seatNumber": 12
+}
+```
+
+> Valida existência do usuário e viagem, se a viagem ainda não partiu, se o assento é `>= 1`, se há assentos disponíveis (`availableSeats > 0`) e se o assento ainda não está ocupado. Ao confirmar, decrementa `availableSeats` automaticamente.
 
 ### 2. Listar Passagens Vendidas
 
