@@ -23,10 +23,8 @@ public class UpdateTripRequest {
     @NotNull(message = "Tipo de viagem é obrigatório")
     private TripType type;
 
-    @NotNull(message = "Quantidade de assentos é obrigatória")
     @Min(value = 0, message = "A quantidade de assentos não pode ser negativa")
     private Integer availableSeats;
 
-    @NotBlank(message = "Detalhes da viagem são obrigatórios")
     private String details;
 }

@@ -64,7 +64,7 @@
 ### 3. Listar Viagens
 
 * **Método:** `GET`
-* **URL:** `/trips`
+* **URL:** `/trips` (aceita filtro opcional `?type=PREFEITURA` ou `?type=EMPRESA`)
 
 ### 4. Buscar Viagem por ID
 
@@ -94,7 +94,7 @@
 }
 ```
 
-> Valida existência do usuário e viagem, se a viagem ainda não partiu, se o assento é `>= 1`, se há assentos disponíveis (`availableSeats > 0`) e se o assento ainda não está ocupado. Ao confirmar, decrementa `availableSeats` automaticamente.
+> Valida existência do usuário e viagem, bloqueia reservas para viagens do tipo `PREFEITURA` (que utilizam carteirinha digital), verifica se a viagem ainda não partiu, se o assento é `>= 1`, se há assentos disponíveis (`availableSeats > 0`) e se o assento ainda não está ocupado. Ao confirmar, decrementa `availableSeats` automaticamente.
 
 ### 2. Listar Passagens Vendidas
 
@@ -158,6 +158,73 @@
 
 * **Método:** `PUT`
 * **URL:** `/documents/{id}/reject`
+* **Body (JSON, opcional):**
+```json
+{
+  "rejectionReason": "Documento ilegível"
+}
+```
+
+> Os três documentos obrigatórios (`RG`, `COMPROVANTE_RESIDENCIA` e `DECLARACAO_DA_INSTITUICAO`) devem estar com status `APROVADO` (além do perfil estudantil preenchido) para emissão automática da carteirinha digital; a categoria `OUTROS` é opcional. Reenviar um documento limpa `rejectionReason` e `reviewedAt` e retorna o status para `PENDENTE`.
+
+---
+
+## Perfil Estudantil (`/students`)
+
+### 1. Criar ou Atualizar Perfil Estudantil
+
+* **Método:** `PUT`
+* **URL:** `/students/{userId}/profile`
+* **Body (JSON):**
+```json
+{
+  "instituteName": "IFRN Campus Central",
+  "courseName": "Técnico em Informática",
+  "shift": "MATUTINO"
+}
+```
+
+### 2. Buscar Perfil Estudantil
+
+* **Método:** `GET`
+* **URL:** `/students/{userId}/profile`
+
+---
+
+## Carteirinha Digital (`/credentials`)
+
+### 1. Consultar Status / Requisitos da Carteirinha
+
+* **Método:** `GET`
+* **URL:** `/credentials/user/{userId}`
+
+### 2. Validar QR Code (Motorista / Embarque)
+
+* **Método:** `GET`
+* **URL:** `/credentials/verify/{token}`
+
+### 3. Revogar Carteirinha (Admin)
+
+* **Método:** `PUT`
+* **URL:** `/credentials/user/{userId}/revoke`
+* **Body (JSON, opcional):** `{ "revocationReason": "Motivo" }`
+
+### 4. Renovar / Reemitir Carteirinha (Admin)
+
+* **Método:** `PUT`
+* **URL:** `/credentials/user/{userId}/renew`
+* **Body (JSON, opcional):** `{ "validUntil": "2027-06-30T23:59:59" }`
+
+---
+
+## Relatórios Municipais (`/admin/reports`)
+
+* `GET /admin/reports/overview` — Visão geral consolidada (estudantes com perfil, agrupamentos, documentos e carteirinhas)
+* `GET /admin/reports/students/by-institute` — Quantidade de estudantes por `instituteName`
+* `GET /admin/reports/students/by-shift` — Quantidade de estudantes por `shift`
+* `GET /admin/reports/students/by-institute-and-shift` — Quebra por `(instituteName, shift)`
+* `GET /admin/reports/documents/summary` — Resumo de status dos documentos (`PENDENTE`, `APROVADO`, `REJEITADO`)
+* `GET /admin/reports/credentials/summary` — Resumo de carteirinhas (`ATIVA`, `REVOGADA`, `EXPIRADA`)
 
 ---
 
@@ -180,3 +247,21 @@
 * `COMPROVANTE_RESIDENCIA`
 * `DECLARACAO_DA_INSTITUICAO`
 * `OUTROS`
+
+### StudyShift (Turno de Estudo)
+
+* `MATUTINO`
+* `VESPERTINO`
+* `NOTURNO`
+
+### CredentialStatus (Status da Carteirinha)
+
+* `ATIVA`
+* `REVOGADA`
+* `EXPIRADA`
+
+### StorageProvider
+
+* `LOCAL`
+* `EXTERNAL_URL`
+* `GOOGLE_DRIVE`

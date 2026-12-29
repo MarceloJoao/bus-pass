@@ -4,6 +4,7 @@ import io.transportproject.Transport.dto.request.CreateTicketRequest;
 import io.transportproject.Transport.dto.response.TicketResponse;
 import io.transportproject.Transport.entity.Ticket;
 import io.transportproject.Transport.entity.Trip;
+import io.transportproject.Transport.entity.TripType;
 import io.transportproject.Transport.entity.User;
 import io.transportproject.Transport.repository.TicketRepository;
 import io.transportproject.Transport.repository.TripRepository;
@@ -47,6 +48,7 @@ class TicketServiceTest {
     private Trip sampleTrip(LocalDateTime departureTime, int availableSeats) {
         Trip trip = new Trip();
         trip.setId(2L);
+        trip.setType(TripType.EMPRESA);
         trip.setDepartureTime(departureTime);
         trip.setAvailableSeats(availableSeats);
         return trip;
@@ -137,5 +139,22 @@ class TicketServiceTest {
                 () -> service.buy(sampleRequest(0))
         );
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+    }
+
+    @Test
+    void buyRejectsPrefeituraTripWithBadRequest() {
+        Trip municipalTrip = sampleTrip(LocalDateTime.now().plusDays(1), 40);
+        municipalTrip.setType(TripType.PREFEITURA);
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(sampleUser()));
+        when(tripRepository.findById(2L)).thenReturn(Optional.of(municipalTrip));
+
+        ResponseStatusException ex = assertThrows(
+                ResponseStatusException.class,
+                () -> service.buy(sampleRequest(1))
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        verify(ticketRepository, never()).save(any());
+        verify(tripRepository, never()).save(any());
     }
 }

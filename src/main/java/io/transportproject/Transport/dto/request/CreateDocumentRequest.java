@@ -1,6 +1,7 @@
 package io.transportproject.Transport.dto.request;
 
 import io.transportproject.Transport.entity.DocumentType;
+import io.transportproject.Transport.entity.StorageProvider;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -16,4 +17,8 @@ public class CreateDocumentRequest {
 
     @NotNull
     private DocumentType type;
+
+    private StorageProvider storageProvider;
+
+    private String storageKey;
 }

@@ -4,6 +4,7 @@ import io.transportproject.Transport.dto.request.CreateTicketRequest;
 import io.transportproject.Transport.dto.response.TicketResponse;
 import io.transportproject.Transport.entity.Ticket;
 import io.transportproject.Transport.entity.Trip;
+import io.transportproject.Transport.entity.TripType;
 import io.transportproject.Transport.entity.User;
 import io.transportproject.Transport.repository.TicketRepository;
 import io.transportproject.Transport.repository.TripRepository;
@@ -32,6 +33,13 @@ public class TicketService {
 
         Trip trip = tripRepository.findById(request.getTripId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Viagem não encontrada"));
+
+        if (trip.getType() == TripType.PREFEITURA) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Viagens da prefeitura utilizam carteirinha digital e não permitem reserva de assento"
+            );
+        }
 
         if (trip.getDepartureTime() != null && trip.getDepartureTime().isBefore(LocalDateTime.now())) {
             throw new ResponseStatusException(

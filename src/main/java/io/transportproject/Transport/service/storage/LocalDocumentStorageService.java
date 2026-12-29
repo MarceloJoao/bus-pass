@@ -1,6 +1,7 @@
 package io.transportproject.Transport.service.storage;
 
 import io.transportproject.Transport.entity.DocumentType;
+import io.transportproject.Transport.entity.StorageProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -46,6 +47,11 @@ public class LocalDocumentStorageService implements DocumentStorageService {
             @Value("${app.storage.local-dir:uploads/documents}") String storageDir
     ) {
         this.rootDir = Paths.get(storageDir).toAbsolutePath().normalize();
+    }
+
+    @Override
+    public StorageProvider getProvider() {
+        return StorageProvider.LOCAL;
     }
 
     @Override
@@ -115,6 +121,35 @@ public class LocalDocumentStorageService implements DocumentStorageService {
     }
 
     @Override
+    public String resolvePublicUrl(String storedFileName, String baseUrl) {
+        String normalizedBase = baseUrl != null && baseUrl.endsWith("/")
+                ? baseUrl.substring(0, baseUrl.length() - 1)
+                : (baseUrl == null ? "" : baseUrl);
+        return normalizedBase + LOCAL_FILE_ROUTE_PREFIX + storedFileName;
+    }
+
+    @Override
+    public void deleteByKey(String storageKey) {
+        if (storageKey == null || storageKey.isBlank()
+                || storageKey.contains("/")
+                || storageKey.contains("\\")
+                || storageKey.contains("..")) {
+            return;
+        }
+
+        Path targetPath = rootDir.resolve(storageKey).normalize();
+        if (!targetPath.startsWith(rootDir)) {
+            return;
+        }
+
+        try {
+            Files.deleteIfExists(targetPath);
+        } catch (IOException ignored) {
+            // Best-effort cleanup for replaced or deleted local files.
+        }
+    }
+
+    @Override
     public void deleteByFilePath(String filePath) {
         if (filePath == null || filePath.isBlank()) {
             return;
@@ -131,20 +166,7 @@ public class LocalDocumentStorageService implements DocumentStorageService {
             storedFileName = storedFileName.substring(0, queryIndex);
         }
 
-        if (storedFileName.isBlank() || storedFileName.contains("/") || storedFileName.contains("\\") || storedFileName.contains("..")) {
-            return;
-        }
-
-        Path targetPath = rootDir.resolve(storedFileName).normalize();
-        if (!targetPath.startsWith(rootDir)) {
-            return;
-        }
-
-        try {
-            Files.deleteIfExists(targetPath);
-        } catch (IOException ignored) {
-            // Best-effort cleanup for replaced or deleted local files.
-        }
+        deleteByKey(storedFileName);
     }
 
     private Path resolveSafePath(String storedFileName) {

@@ -28,6 +28,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(DocumentController.class)
@@ -135,5 +136,41 @@ class DocumentControllerWebMvcTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF))
                 .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString("inline")))
                 .andExpect(content().bytes(pdfBytes));
+    }
+
+    @Test
+    void rejectAcceptsOptionalReasonBodyAndRemainsBackwardCompatibleWithoutBody() throws Exception {
+        DocumentResponse withReason = DocumentResponse.builder()
+                .id(7L)
+                .userId(1L)
+                .fileName("rg.pdf")
+                .filePath("http://localhost/documents/files/uuid.pdf")
+                .status(DocumentStatus.REJEITADO)
+                .type(DocumentType.RG)
+                .rejectionReason("Documento ilegível")
+                .build();
+
+        DocumentResponse withoutReason = DocumentResponse.builder()
+                .id(7L)
+                .userId(1L)
+                .fileName("rg.pdf")
+                .filePath("http://localhost/documents/files/uuid.pdf")
+                .status(DocumentStatus.REJEITADO)
+                .type(DocumentType.RG)
+                .build();
+
+        when(service.reject(7L, "Documento ilegível")).thenReturn(withReason);
+        when(service.reject(7L, null)).thenReturn(withoutReason);
+
+        mockMvc.perform(put("/documents/7/reject")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rejectionReason\":\"Documento ilegível\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REJEITADO"))
+                .andExpect(jsonPath("$.rejectionReason").value("Documento ilegível"));
+
+        mockMvc.perform(put("/documents/7/reject"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REJEITADO"));
     }
 }
