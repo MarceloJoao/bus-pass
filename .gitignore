@@ -38,4 +38,5 @@ hs_err_pid*.log
 ### Others ###
 docs*
 *txt
+uploads*
 
