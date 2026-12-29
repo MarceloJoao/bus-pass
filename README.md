@@ -265,3 +265,50 @@
 * `LOCAL`
 * `EXTERNAL_URL`
 * `GOOGLE_DRIVE`
+
+---
+
+## Teste Local Inicial (Fluxo Prefeitura)
+
+Passo a passo para preparar um usuário base via terminal e validar o ciclo completo (perfil estudantil, envio local de documentos, aprovação e carteirinha digital) com a API rodando em `http://localhost:8080`.
+
+### 1. Verificar usuários cadastrados
+
+Confirme se já existe algum usuário criado no banco (por exemplo, após recriar os containers com `docker compose down -v`):
+
+```bash
+curl -i http://localhost:8080/users
+```
+
+Resultado esperado: 200 OK com a lista de usuários em JSON ([] caso o banco esteja vazio).
+
+### 2. Criar usuário inicial de teste
+
+Caso a lista esteja vazia (ou não exista o id esperado pelo frontend), crie um usuário diretamente pela API:
+
+```bash
+curl -i -X POST http://localhost:8080/users \
+  -H "Content-Type: application/json" \
+  -d '{"name":"João Silva","email":"joao@email.com","phone":"84911111111"}'
+```
+
+Resultado esperado: 201 Created retornando o usuário criado e o id gerado pelo PostgreSQL (use esse id nos próximos passos).
+
+### 3. Subir o backend em `bus-pass`
+
+```bash
+docker compose up ##--build se for a primeira vez
+```
+
+### 4. Subir o frontend em `bus-pass-front`
+
+```bash
+npm run dev
+```
+
+### 5. Validar o fluxo completo no frontend (mesma sessão)
+
+ 1. Perfil estudantil: salve instituteName, courseName e shift (MATUTINO, VESPERTINO ou NOTURNO) para o userId criado (PUT /students/{userId}/profile).
+ 2. Envio local de documentos: anexe via FormData os 3 documentos obrigatórios (RG, COMPROVANTE_RESIDENCIA e DECLARACAO_DA_INSTITUICAO em PDF, JPG ou PNG de até 5 MB) em POST /documents/user/{userId}/upload e confirme a gravação na pasta local uploads/documents.
+ 3. Revisão administrativa: liste os envios pendentes (GET /documents/pending), abra o arquivo salvo localmente (GET /documents/files/{storedFileName}) e aprove os 3 documentos (PUT /documents/{id}/approve).
+ 4. Carteirinha digital e verificação: consulte GET /credentials/user/{userId} para confirmar a emissão automática da carteirinha com status ATIVA e valide o qrCodeToken em GET /credentials/verify/{token}.
