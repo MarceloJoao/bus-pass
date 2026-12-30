@@ -32,6 +32,17 @@
 * **URL:** `/users/{id}`
 * **Exemplo:** `/users/1`
 
+### 4. Atualizar Telefone
+
+* **Método:** `PATCH`
+* **URL:** `/users/{id}/phone`
+* **Body (JSON):**
+```json
+{
+  "phone": "84911111111"
+}
+```
+
 ---
 
 ## Viagens (`/trips`)

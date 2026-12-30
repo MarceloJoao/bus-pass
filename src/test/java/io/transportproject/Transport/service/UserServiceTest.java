@@ -1,6 +1,7 @@
 package io.transportproject.Transport.service;
 
 import io.transportproject.Transport.dto.request.CreateUserRequest;
+import io.transportproject.Transport.dto.request.UpdateUserPhoneRequest;
 import io.transportproject.Transport.dto.response.UserResponse;
 import io.transportproject.Transport.entity.User;
 import io.transportproject.Transport.repository.UserRepository;
@@ -74,5 +75,75 @@ class UserServiceTest {
                 () -> service.findById(42L)
         );
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+    }
+
+    @Test
+    void updatePhoneNormalizesDigitsAndPersists() {
+        User user = new User();
+        user.setId(1L);
+        user.setName("João Silva");
+        user.setEmail("joao@email.com");
+        user.setPhone(null);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var request = new UpdateUserPhoneRequest("(84) 91111-1111");
+        UserResponse response = service.updatePhone(1L, request);
+
+        assertEquals(1L, response.getId());
+        assertEquals("João Silva", response.getName());
+        assertEquals("joao@email.com", response.getEmail());
+        assertEquals("84911111111", response.getPhone());
+        verify(userRepository).save(user);
+    }
+
+    @Test
+    void updatePhoneNormalizes10DigitLandlineAndPersists() {
+        User user = new User();
+        user.setId(2L);
+        user.setName("Maria Souza");
+        user.setEmail("maria@email.com");
+        when(userRepository.findById(2L)).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserResponse response = service.updatePhone(2L, new UpdateUserPhoneRequest("(84) 3211-1234"));
+
+        assertEquals("8432111234", response.getPhone());
+        verify(userRepository).save(user);
+    }
+
+    @Test
+    void updatePhoneThrowsBadRequestBeforeDbLookupWhenInvalid() {
+        for (UpdateUserPhoneRequest invalid : new UpdateUserPhoneRequest[]{
+                null,
+                new UpdateUserPhoneRequest(null),
+                new UpdateUserPhoneRequest(""),
+                new UpdateUserPhoneRequest("123456789"),
+                new UpdateUserPhoneRequest("849111111112")
+        }) {
+            ResponseStatusException ex = assertThrows(
+                    ResponseStatusException.class,
+                    () -> service.updatePhone(99L, invalid)
+            );
+            assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+            assertEquals("Informe um telefone válido com DDD.", ex.getReason());
+        }
+
+        verifyNoInteractions(userRepository);
+    }
+
+    @Test
+    void updatePhoneThrowsNotFoundWhenUserMissing() {
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+
+        var request = new UpdateUserPhoneRequest("84911111111");
+        ResponseStatusException ex = assertThrows(
+                ResponseStatusException.class,
+                () -> service.updatePhone(99L, request)
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+        assertEquals("Usuário não encontrado", ex.getReason());
+        verify(userRepository, never()).save(any());
     }
 }
