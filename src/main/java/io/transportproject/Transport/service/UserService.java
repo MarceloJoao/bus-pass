@@ -1,6 +1,7 @@
 package io.transportproject.Transport.service;
 
 import io.transportproject.Transport.dto.request.CreateUserRequest;
+import io.transportproject.Transport.dto.request.UpdateUserPhoneRequest;
 import io.transportproject.Transport.dto.response.UserResponse;
 import io.transportproject.Transport.entity.User;
 import io.transportproject.Transport.repository.UserRepository;
@@ -48,6 +49,21 @@ public class UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado"));
         return mapToResponse(user);
+    }
+
+    @Transactional
+    public UserResponse updatePhone(Long id, UpdateUserPhoneRequest request) {
+        String rawPhone = request != null ? request.getPhone() : null;
+        String normalizedPhone = rawPhone != null ? rawPhone.replaceAll("\\D", "") : "";
+        if (normalizedPhone.length() < 10 || normalizedPhone.length() > 11) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe um telefone válido com DDD.");
+        }
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado"));
+
+        user.setPhone(normalizedPhone);
+        return mapToResponse(userRepository.save(user));
     }
 
     private UserResponse mapToResponse(User user) {

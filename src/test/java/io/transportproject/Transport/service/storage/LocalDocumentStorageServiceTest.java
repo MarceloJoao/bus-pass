@@ -1,6 +1,7 @@
 package io.transportproject.Transport.service.storage;
 
 import io.transportproject.Transport.entity.DocumentType;
+import io.transportproject.Transport.entity.StorageProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.http.HttpStatus;
@@ -142,6 +143,30 @@ class LocalDocumentStorageServiceTest {
         assertTrue(Files.exists(diskPath));
 
         storage.deleteByFilePath("http://localhost:8080/documents/files/" + stored.storedFileName());
+        assertFalse(Files.exists(diskPath));
+    }
+
+    @Test
+    void providerUrlResolutionAndDeleteByKeyWorkSafely() {
+        LocalDocumentStorageService storage = new LocalDocumentStorageService(tempDir.toString());
+        assertEquals(StorageProvider.LOCAL, storage.getProvider());
+        assertEquals(
+                "http://localhost:8080/documents/files/abc.pdf",
+                storage.resolvePublicUrl("abc.pdf", "http://localhost:8080/")
+        );
+
+        StoredDocumentFile stored = storage.store(
+                new MockMultipartFile("file", "doc.pdf", "application/pdf", "%PDF".getBytes()),
+                1L,
+                DocumentType.RG
+        );
+        Path diskPath = tempDir.resolve(stored.storedFileName());
+        assertTrue(Files.exists(diskPath));
+
+        storage.deleteByKey("../escape.pdf");
+        assertTrue(Files.exists(diskPath));
+
+        storage.deleteByKey(stored.storedFileName());
         assertFalse(Files.exists(diskPath));
     }
 }

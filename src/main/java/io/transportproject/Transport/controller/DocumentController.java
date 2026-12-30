@@ -1,6 +1,7 @@
 package io.transportproject.Transport.controller;
 
 import io.transportproject.Transport.dto.request.CreateDocumentRequest;
+import io.transportproject.Transport.dto.request.RejectDocumentRequest;
 import io.transportproject.Transport.dto.response.DocumentResponse;
 import io.transportproject.Transport.entity.DocumentType;
 import io.transportproject.Transport.service.DocumentService;
@@ -92,8 +93,12 @@ public class DocumentController {
 
     // rejeitar documento
     @PutMapping("/{id}/reject")
-    public DocumentResponse reject(@PathVariable Long id) {
-        return service.reject(id);
+    public DocumentResponse reject(
+            @PathVariable Long id,
+            @Valid @RequestBody(required = false) RejectDocumentRequest request
+    ) {
+        String reason = request != null ? request.getRejectionReason() : null;
+        return service.reject(id, reason);
     }
 
     // atualizar/reenviar documento com arquivo físico (multipart/form-data)

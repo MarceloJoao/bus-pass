@@ -1,6 +1,7 @@
 package io.transportproject.Transport.controller;
 
 import io.transportproject.Transport.dto.request.CreateUserRequest;
+import io.transportproject.Transport.dto.request.UpdateUserPhoneRequest;
 import io.transportproject.Transport.dto.response.UserResponse;
 import io.transportproject.Transport.service.UserService;
 import jakarta.validation.Valid;
@@ -34,5 +35,13 @@ public class UserController {
     @GetMapping("/{id}")
     public ResponseEntity<UserResponse> findById(@PathVariable Long id) {
         return ResponseEntity.ok(service.findById(id));
+    }
+
+    @PatchMapping("/{id}/phone")
+    public ResponseEntity<UserResponse> updatePhone(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateUserPhoneRequest request
+    ) {
+        return ResponseEntity.ok(service.updatePhone(id, request));
     }
 }

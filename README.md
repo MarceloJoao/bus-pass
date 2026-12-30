@@ -32,6 +32,17 @@
 * **URL:** `/users/{id}`
 * **Exemplo:** `/users/1`
 
+### 4. Atualizar Telefone
+
+* **Método:** `PATCH`
+* **URL:** `/users/{id}/phone`
+* **Body (JSON):**
+```json
+{
+  "phone": "84911111111"
+}
+```
+
 ---
 
 ## Viagens (`/trips`)
@@ -64,7 +75,7 @@
 ### 3. Listar Viagens
 
 * **Método:** `GET`
-* **URL:** `/trips`
+* **URL:** `/trips` (aceita filtro opcional `?type=PREFEITURA` ou `?type=EMPRESA`)
 
 ### 4. Buscar Viagem por ID
 
@@ -94,7 +105,7 @@
 }
 ```
 
-> Valida existência do usuário e viagem, se a viagem ainda não partiu, se o assento é `>= 1`, se há assentos disponíveis (`availableSeats > 0`) e se o assento ainda não está ocupado. Ao confirmar, decrementa `availableSeats` automaticamente.
+> Valida existência do usuário e viagem, bloqueia reservas para viagens do tipo `PREFEITURA` (que utilizam carteirinha digital), verifica se a viagem ainda não partiu, se o assento é `>= 1`, se há assentos disponíveis (`availableSeats > 0`) e se o assento ainda não está ocupado. Ao confirmar, decrementa `availableSeats` automaticamente.
 
 ### 2. Listar Passagens Vendidas
 
@@ -158,6 +169,73 @@
 
 * **Método:** `PUT`
 * **URL:** `/documents/{id}/reject`
+* **Body (JSON, opcional):**
+```json
+{
+  "rejectionReason": "Documento ilegível"
+}
+```
+
+> Os três documentos obrigatórios (`RG`, `COMPROVANTE_RESIDENCIA` e `DECLARACAO_DA_INSTITUICAO`) devem estar com status `APROVADO` (além do perfil estudantil preenchido) para emissão automática da carteirinha digital; a categoria `OUTROS` é opcional. Reenviar um documento limpa `rejectionReason` e `reviewedAt` e retorna o status para `PENDENTE`.
+
+---
+
+## Perfil Estudantil (`/students`)
+
+### 1. Criar ou Atualizar Perfil Estudantil
+
+* **Método:** `PUT`
+* **URL:** `/students/{userId}/profile`
+* **Body (JSON):**
+```json
+{
+  "instituteName": "IFRN Campus Central",
+  "courseName": "Técnico em Informática",
+  "shift": "MATUTINO"
+}
+```
+
+### 2. Buscar Perfil Estudantil
+
+* **Método:** `GET`
+* **URL:** `/students/{userId}/profile`
+
+---
+
+## Carteirinha Digital (`/credentials`)
+
+### 1. Consultar Status / Requisitos da Carteirinha
+
+* **Método:** `GET`
+* **URL:** `/credentials/user/{userId}`
+
+### 2. Validar QR Code (Motorista / Embarque)
+
+* **Método:** `GET`
+* **URL:** `/credentials/verify/{token}`
+
+### 3. Revogar Carteirinha (Admin)
+
+* **Método:** `PUT`
+* **URL:** `/credentials/user/{userId}/revoke`
+* **Body (JSON, opcional):** `{ "revocationReason": "Motivo" }`
+
+### 4. Renovar / Reemitir Carteirinha (Admin)
+
+* **Método:** `PUT`
+* **URL:** `/credentials/user/{userId}/renew`
+* **Body (JSON, opcional):** `{ "validUntil": "2027-06-30T23:59:59" }`
+
+---
+
+## Relatórios Municipais (`/admin/reports`)
+
+* `GET /admin/reports/overview` — Visão geral consolidada (estudantes com perfil, agrupamentos, documentos e carteirinhas)
+* `GET /admin/reports/students/by-institute` — Quantidade de estudantes por `instituteName`
+* `GET /admin/reports/students/by-shift` — Quantidade de estudantes por `shift`
+* `GET /admin/reports/students/by-institute-and-shift` — Quebra por `(instituteName, shift)`
+* `GET /admin/reports/documents/summary` — Resumo de status dos documentos (`PENDENTE`, `APROVADO`, `REJEITADO`)
+* `GET /admin/reports/credentials/summary` — Resumo de carteirinhas (`ATIVA`, `REVOGADA`, `EXPIRADA`)
 
 ---
 
@@ -180,3 +258,68 @@
 * `COMPROVANTE_RESIDENCIA`
 * `DECLARACAO_DA_INSTITUICAO`
 * `OUTROS`
+
+### StudyShift (Turno de Estudo)
+
+* `MATUTINO`
+* `VESPERTINO`
+* `NOTURNO`
+
+### CredentialStatus (Status da Carteirinha)
+
+* `ATIVA`
+* `REVOGADA`
+* `EXPIRADA`
+
+### StorageProvider
+
+* `LOCAL`
+* `EXTERNAL_URL`
+* `GOOGLE_DRIVE`
+
+---
+
+## Teste Local Inicial (Fluxo Prefeitura)
+
+Passo a passo para preparar um usuário base via terminal e validar o ciclo completo (perfil estudantil, envio local de documentos, aprovação e carteirinha digital) com a API rodando em `http://localhost:8080`.
+
+### 1. Verificar usuários cadastrados
+
+Confirme se já existe algum usuário criado no banco (por exemplo, após recriar os containers com `docker compose down -v`):
+
+```bash
+curl -i http://localhost:8080/users
+```
+
+Resultado esperado: 200 OK com a lista de usuários em JSON ([] caso o banco esteja vazio).
+
+### 2. Criar usuário inicial de teste
+
+Caso a lista esteja vazia (ou não exista o id esperado pelo frontend), crie um usuário diretamente pela API:
+
+```bash
+curl -i -X POST http://localhost:8080/users \
+  -H "Content-Type: application/json" \
+  -d '{"name":"João Silva","email":"joao@email.com","phone":"84911111111"}'
+```
+
+Resultado esperado: 201 Created retornando o usuário criado e o id gerado pelo PostgreSQL (use esse id nos próximos passos).
+
+### 3. Subir o backend em `bus-pass`
+
+```bash
+docker compose up ##--build se for a primeira vez
+```
+
+### 4. Subir o frontend em `bus-pass-front`
+
+```bash
+npm run dev
+```
+
+### 5. Validar o fluxo completo no frontend (mesma sessão)
+
+ 1. Perfil estudantil: salve instituteName, courseName e shift (MATUTINO, VESPERTINO ou NOTURNO) para o userId criado (PUT /students/{userId}/profile).
+ 2. Envio local de documentos: anexe via FormData os 3 documentos obrigatórios (RG, COMPROVANTE_RESIDENCIA e DECLARACAO_DA_INSTITUICAO em PDF, JPG ou PNG de até 5 MB) em POST /documents/user/{userId}/upload e confirme a gravação na pasta local uploads/documents.
+ 3. Revisão administrativa: liste os envios pendentes (GET /documents/pending), abra o arquivo salvo localmente (GET /documents/files/{storedFileName}) e aprove os 3 documentos (PUT /documents/{id}/approve).
+ 4. Carteirinha digital e verificação: consulte GET /credentials/user/{userId} para confirmar a emissão automática da carteirinha com status ATIVA e valide o qrCodeToken em GET /credentials/verify/{token}.

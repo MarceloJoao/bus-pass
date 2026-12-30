@@ -98,4 +98,51 @@ class TripServiceTest {
         );
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
     }
+
+    @Test
+    void createPrefeituraTripAllowsNullAvailableSeatsAndNullDetails() {
+        CreateTripRequest request = new CreateTripRequest();
+        request.setOrigin("Natal");
+        request.setDestination("Parnamirim");
+        request.setDepartureTime(LocalDateTime.now().plusDays(1));
+        request.setType(TripType.PREFEITURA);
+        request.setAvailableSeats(null);
+        request.setDetails(null);
+
+        when(repository.save(any(Trip.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        TripResponse response = service.create(request);
+        assertEquals(0, response.getAvailableSeats());
+        assertEquals("", response.getDetails());
+    }
+
+    @Test
+    void createEmpresaTripRejectsNullOrZeroAvailableSeats() {
+        CreateTripRequest request = new CreateTripRequest();
+        request.setOrigin("Natal");
+        request.setDestination("Mossoró");
+        request.setDepartureTime(LocalDateTime.now().plusDays(1));
+        request.setType(TripType.EMPRESA);
+        request.setAvailableSeats(0);
+        request.setDetails("Comercial");
+
+        ResponseStatusException ex = assertThrows(
+                ResponseStatusException.class,
+                () -> service.create(request)
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void listByTypeDelegatesToRepositoryFindByType() {
+        Trip municipal = new Trip();
+        municipal.setId(3L);
+        municipal.setType(TripType.PREFEITURA);
+        when(repository.findByType(TripType.PREFEITURA)).thenReturn(java.util.List.of(municipal));
+
+        var result = service.listByType(TripType.PREFEITURA);
+        assertEquals(1, result.size());
+        assertEquals(TripType.PREFEITURA, result.get(0).getType());
+    }
 }

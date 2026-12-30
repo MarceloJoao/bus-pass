@@ -3,13 +3,19 @@ package io.transportproject.Transport.entity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.EnumSet;
 import java.util.Locale;
+import java.util.Set;
 
 public enum DocumentType {
     RG,
     COMPROVANTE_RESIDENCIA,
     DECLARACAO_DA_INSTITUICAO,
     OUTROS;
+
+    public static Set<DocumentType> requiredTypes() {
+        return EnumSet.of(RG, COMPROVANTE_RESIDENCIA, DECLARACAO_DA_INSTITUICAO);
+    }
 
     public static DocumentType fromValue(String raw) {
         if (raw == null || raw.isBlank()) {

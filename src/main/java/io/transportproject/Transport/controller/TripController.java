@@ -3,6 +3,7 @@ package io.transportproject.Transport.controller;
 import io.transportproject.Transport.dto.request.CreateTripRequest;
 import io.transportproject.Transport.dto.request.UpdateTripRequest;
 import io.transportproject.Transport.dto.response.TripResponse;
+import io.transportproject.Transport.entity.TripType;
 import io.transportproject.Transport.service.TripService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +35,10 @@ public class TripController {
     }
 
     @GetMapping
-    public ResponseEntity<List<TripResponse>> list() {
+    public ResponseEntity<List<TripResponse>> list(@RequestParam(required = false) TripType type) {
+        if (type != null) {
+            return ResponseEntity.ok(service.listByType(type));
+        }
         return ResponseEntity.ok(service.listAll());
     }
 
